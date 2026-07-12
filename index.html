@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- CSP : cette page s'interdit TOUTE connexion sortante (connect-src 'none').
+       Ce n'est pas une promesse, c'est le navigateur qui l'applique. -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>Nettoyez vos photos avant de les partager — 100 % local · NOLAM</title>
+  <meta name="description" content="Position GPS, date, numéro de série : vos photos parlent. Effacez leurs métadonnées avant de les publier — directement dans votre navigateur, rien n'est envoyé, vérifiable.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E%F0%9F%93%B7%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <span class="brand">NOLAM</span>
+    <span class="header-badge" title="Aucune donnée n'est envoyée — vérifiable dans l'onglet Réseau de votre navigateur">100&nbsp;% local — 0 envoi</span>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Votre photo sait où vous habitez.</h1>
+      <p class="lead">
+        Chaque photo embarque des données invisibles&nbsp;: position GPS, date et heure exactes,
+        appareil utilisé, parfois son numéro de série. Avant de publier une annonce, un post ou
+        d'envoyer une pièce jointe&nbsp;— effacez-les.
+        Tout se passe ici, dans votre navigateur&nbsp;: <strong>rien n'est envoyé nulle part</strong>,
+        et vous pouvez le vérifier.
+      </p>
+    </section>
+
+    <div id="dropzone" role="button" tabindex="0"
+         aria-label="Déposez vos photos ici ou appuyez sur Entrée pour choisir des fichiers">
+      <p class="drop-hint">Déposez vos photos ici</p>
+      <p class="drop-sub">JPEG ou PNG — ou cliquez pour choisir</p>
+    </div>
+    <input type="file" id="file-input" accept="image/jpeg,image/png,.jpg,.jpeg,.png" multiple hidden>
+    <p id="status" class="status" aria-live="polite"></p>
+
+    <section id="results" aria-live="polite"></section>
+
+    <section class="why">
+      <h2>Pourquoi c'est important</h2>
+      <div class="why-grid">
+        <div class="why-card">
+          <h3>Petites annonces</h3>
+          <p>La photo de l'objet à vendre indique où il se trouve&nbsp;: chez vous.
+             La plupart des sites d'annonces n'effacent rien.</p>
+        </div>
+        <div class="why-card">
+          <h3>Réseaux sociaux</h3>
+          <p>Même les plateformes qui effacent les métadonnées à la publication
+             les lisent d'abord. Effacer avant d'envoyer, c'est ne rien leur donner.</p>
+        </div>
+        <div class="why-card">
+          <h3>L'appareil signe</h3>
+          <p>Le numéro de série relie entre elles toutes les photos d'un même appareil.
+             Un pseudo anonyme ne protège plus rien.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="proof">
+      <h2>Ne nous croyez pas sur parole</h2>
+      <ul class="proof-list">
+        <li>
+          <strong>Compteur en direct&nbsp;:</strong> requêtes réseau émises par cette page depuis son
+          chargement&nbsp;: <span id="net-count" class="net-count">0</span>.
+          Déposez vos photos, nettoyez-les&nbsp;: il restera à zéro.
+        </li>
+        <li>
+          <strong>Vérifiez vous-même&nbsp;:</strong> ouvrez les outils de développement de votre
+          navigateur (F12 → onglet «&nbsp;Réseau&nbsp;»), puis utilisez l'outil. Aucune requête ne part.
+        </li>
+        <li>
+          <strong>Verrouillé par construction&nbsp;:</strong> la page s'interdit toute connexion
+          sortante via sa politique de sécurité (CSP <code>connect-src 'none'</code>).
+          Ce n'est pas une promesse&nbsp;: c'est votre navigateur qui applique l'interdiction.
+        </li>
+        <li>
+          <strong>Code libre&nbsp;:</strong> le code source est publié (GPL-3.0) et lisible par quiconque.
+        </li>
+      </ul>
+    </section>
+
+    <section class="how">
+      <h2>Ce que fait le nettoyage</h2>
+      <p>
+        Suppression <strong>sans perte</strong> des blocs de métadonnées (EXIF, XMP, IPTC,
+        commentaires, miniatures intégrées) et des données cachées après la fin de l'image
+        (vidéos de «&nbsp;motion photo&nbsp;», images secondaires). Les pixels ne sont
+        <strong>jamais recompressés</strong>&nbsp;: qualité d'image strictement identique.
+        Le profil couleur (ICC) est conservé pour un rendu fidèle.
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      <strong>NOLAM</strong> — logiciels souverains · Code libre (GPL-3.0) ·
+      Aucun compte, aucun cookie, aucune donnée collectée — par construction ·
+      <span class="footer-site">nolam.ch</span>
+    </p>
+  </footer>
+
+  <script src="vendor/exifr.full.umd.js"></script>
+  <script src="js/core/jpeg.js"></script>
+  <script src="js/core/png.js"></script>
+  <script src="js/core/report.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

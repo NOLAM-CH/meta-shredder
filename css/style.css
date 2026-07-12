@@ -1,0 +1,311 @@
+/* Nettoyeur de métadonnées photo — NOLAM
+   Thème sombre sobre. Aucune ressource externe (pas de fonts distantes). */
+
+:root {
+  --bg: #0f1216;
+  --bg-raised: #171c22;
+  --bg-card: #1c232b;
+  --border: #2a333d;
+  --text: #e8ebee;
+  --text-dim: #9aa5b0;
+  --accent: #3ecf8e;
+  --accent-dark: #2aa872;
+  --high: #ff6b6b;
+  --med: #ffb454;
+  --low: #8fa3b8;
+  --radius: 10px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.55;
+}
+
+main {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 1.25rem 3rem;
+}
+
+/* ---------- header ---------- */
+.site-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 1.1rem 1.25rem;
+}
+
+.brand {
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  font-size: 1.05rem;
+}
+
+.header-badge {
+  font-size: 0.8rem;
+  color: var(--accent);
+  border: 1px solid var(--accent-dark);
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  white-space: nowrap;
+}
+
+/* ---------- hero ---------- */
+.hero h1 {
+  font-size: clamp(1.7rem, 4.5vw, 2.6rem);
+  line-height: 1.15;
+  margin: 1.2rem 0 0.8rem;
+}
+
+.lead {
+  color: var(--text-dim);
+  font-size: 1.05rem;
+  max-width: 640px;
+  margin: 0 0 1.8rem;
+}
+
+.lead strong { color: var(--text); }
+
+/* ---------- dropzone ---------- */
+#dropzone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  text-align: center;
+  padding: 2.6rem 1rem;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+#dropzone:hover, #dropzone:focus-visible, #dropzone.drag {
+  border-color: var(--accent);
+  background: #182028;
+  outline: none;
+}
+
+.drop-hint {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin: 0 0 0.3rem;
+}
+
+.drop-sub {
+  color: var(--text-dim);
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.status {
+  color: var(--med);
+  min-height: 1.2em;
+  font-size: 0.9rem;
+}
+
+/* ---------- result cards ---------- */
+#results { margin-top: 1rem; }
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.2rem;
+  margin-bottom: 1.1rem;
+}
+
+.card-clean { border-color: var(--accent-dark); }
+.card-warn { border-color: var(--med); }
+
+.card-title {
+  margin: 0;
+  font-size: 1rem;
+  word-break: break-all;
+}
+
+.card-meta {
+  color: var(--text-dim);
+  font-size: 0.82rem;
+  margin: 0.15rem 0 0.7rem;
+}
+
+.preview {
+  max-width: 180px;
+  max-height: 130px;
+  border-radius: 6px;
+  display: block;
+  margin-bottom: 0.8rem;
+}
+
+.reveal-title {
+  margin: 0.2rem 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.findings {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+
+.finding {
+  border-top: 1px solid var(--border);
+  padding: 0.55rem 0;
+}
+
+.finding-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sev {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-radius: 4px;
+  padding: 0.1rem 0.45rem;
+  font-weight: 700;
+}
+
+.sev-high { background: rgba(255, 107, 107, 0.14); color: var(--high); }
+.sev-med  { background: rgba(255, 180, 84, 0.14);  color: var(--med); }
+.sev-low  { background: rgba(143, 163, 184, 0.14); color: var(--low); }
+
+.finding-label { font-weight: 600; font-size: 0.92rem; }
+
+.finding-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88rem;
+  margin-top: 0.15rem;
+  word-break: break-word;
+}
+
+.finding-note {
+  color: var(--text-dim);
+  font-size: 0.82rem;
+  margin-top: 0.2rem;
+  max-width: 560px;
+}
+
+.ok-note { color: var(--text-dim); }
+
+/* ---------- buttons / cleaned ---------- */
+.btn {
+  font: inherit;
+  border: none;
+  border-radius: 8px;
+  padding: 0.65rem 1.3rem;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.btn-clean {
+  background: var(--accent);
+  color: #08281a;
+}
+
+.btn-clean:hover { background: var(--accent-dark); color: #041a10; }
+
+.cleaned-title {
+  color: var(--accent);
+  margin: 0.4rem 0 0.3rem;
+  font-size: 1rem;
+}
+
+.cleaned-detail { margin: 0 0 0.2rem; font-size: 0.9rem; }
+
+.cleaned-ok {
+  color: var(--accent);
+  font-size: 0.88rem;
+  margin: 0;
+}
+
+/* ---------- sections ---------- */
+.why, .proof, .how {
+  margin-top: 3rem;
+}
+
+.why h2, .proof h2, .how h2 {
+  font-size: 1.25rem;
+  margin: 0 0 1rem;
+}
+
+.why-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.9rem;
+}
+
+.why-card {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.1rem;
+}
+
+.why-card h3 { margin: 0 0 0.4rem; font-size: 1rem; }
+.why-card p { margin: 0; color: var(--text-dim); font-size: 0.9rem; }
+
+.proof-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.proof-list li {
+  border-left: 3px solid var(--accent-dark);
+  padding: 0.4rem 0 0.4rem 1rem;
+  margin-bottom: 0.8rem;
+  color: var(--text-dim);
+  font-size: 0.95rem;
+}
+
+.proof-list strong { color: var(--text); }
+
+.net-count {
+  display: inline-block;
+  min-width: 1.6em;
+  text-align: center;
+  background: rgba(62, 207, 142, 0.14);
+  color: var(--accent);
+  border-radius: 6px;
+  font-weight: 800;
+  padding: 0 0.3em;
+}
+
+.how p { color: var(--text-dim); max-width: 640px; }
+.how strong { color: var(--text); }
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: var(--bg-raised);
+  border-radius: 4px;
+  padding: 0.05em 0.35em;
+  font-size: 0.88em;
+}
+
+/* ---------- footer ---------- */
+.site-footer {
+  border-top: 1px solid var(--border);
+  margin-top: 2rem;
+  padding: 1.4rem 1.25rem 2rem;
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+}
+
+.footer-site { color: var(--accent); }
+
+/* ---------- responsive ---------- */
+@media (max-width: 560px) {
+  .site-header { padding: 0.9rem 1rem; }
+  .header-badge { font-size: 0.72rem; }
+  #dropzone { padding: 2rem 0.8rem; }
+}
