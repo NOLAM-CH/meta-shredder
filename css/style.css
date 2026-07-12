@@ -47,6 +47,15 @@ main {
   font-weight: 800;
   letter-spacing: 0.18em;
   font-size: 1.05rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.brand-logo {
+  width: 34px;
+  height: 34px;
+  display: block;
 }
 
 .header-badge {
