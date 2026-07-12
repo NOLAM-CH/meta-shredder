@@ -28,7 +28,7 @@
     var s = Math.round((mFloat - m) * 60);
     if (s === 60) { s = 0; m += 1; }
     if (m === 60) { m = 0; d += 1; }
-    return d + '°' + pad2(m) + '′' + pad2(s) + '″ ' + ref;
+    return d + '°' + pad2(m) + '′' + pad2(s) + '″\u00a0' + ref;
   }
 
   function formatGps(lat, lon) {
@@ -37,9 +37,9 @@
   }
 
   function formatBytes(n) {
-    if (n < 1000) return n + ' octets';
-    if (n < 1000000) return (n / 1000).toFixed(1).replace('.', ',') + ' Ko';
-    return (n / 1000000).toFixed(1).replace('.', ',') + ' Mo';
+    if (n < 1000) return n + '\u00a0octets';
+    if (n < 1000000) return (n / 1000).toFixed(1).replace('.', ',') + '\u00a0Ko';
+    return (n / 1000000).toFixed(1).replace('.', ',') + '\u00a0Mo';
   }
 
   var MONTHS_FR = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin',
@@ -48,7 +48,7 @@
   function formatDate(d) {
     if (!(d instanceof Date) || isNaN(d.getTime())) return String(d);
     return d.getDate() + ' ' + MONTHS_FR[d.getMonth()] + ' ' + d.getFullYear() +
-      ' à ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+      ' à ' + d.getHours() + '\u00a0h\u00a0' + pad2(d.getMinutes());
   }
 
   function firstOf(obj, keys) {
@@ -71,10 +71,10 @@
     var findings = [];
 
     if (typeof exif.latitude === 'number' && typeof exif.longitude === 'number') {
-      var note = 'Collez ces coordonnées dans une application de cartes : ' +
+      var note = 'Collez ces coordonnées dans une application de cartes\u00a0: ' +
         'c’est l’endroit exact où la photo a été prise.';
       if (typeof exif.GPSAltitude === 'number') {
-        note += ' Altitude : ' + Math.round(exif.GPSAltitude) + ' m.';
+        note += ' Altitude\u00a0: ' + Math.round(exif.GPSAltitude) + '\u00a0m.';
       }
       findings.push({
         severity: 'high', label: 'Position GPS',
@@ -87,7 +87,7 @@
       findings.push({
         severity: 'high', label: 'Numéro de série',
         value: String(serial),
-        note: 'Identifie votre appareil, photo après photo — même publiées sous pseudo, vos images sont reliables entre elles.'
+        note: 'Identifie votre appareil, photo après photo — même publiées sous pseudo, vos images peuvent être reliées entre elles.'
       });
     }
 
@@ -142,7 +142,7 @@
       findings.push({
         severity: 'med', label: 'Miniature intégrée',
         value: 'présente',
-        note: 'Peut contenir la version non recadrée ou non flooutée de l’image.'
+        note: 'Peut contenir la version non recadrée ou non floutée de l’image.'
       });
     }
 
@@ -166,7 +166,15 @@
       findings.push({
         severity: 'high', label: 'Données cachées après l’image',
         value: formatBytes(analysis.trailingBytes),
-        note: 'Octets placés après la fin officielle de l’image : vidéo de « motion photo », image secondaire, données constructeur…'
+        note: 'Octets placés après la fin officielle de l’image\u00a0: vidéo de «\u00a0motion photo\u00a0», image secondaire, données constructeur…'
+      });
+    }
+
+    if (analysis && analysis.unknownCritical && analysis.unknownCritical.length > 0) {
+      findings.push({
+        severity: 'low', label: 'Bloc PNG critique non standard',
+        value: analysis.unknownCritical.join(', '),
+        note: 'Conservé pour ne pas corrompre l\u2019image (rarissime) \u2014 contenu non v\u00e9rifi\u00e9.'
       });
     }
 

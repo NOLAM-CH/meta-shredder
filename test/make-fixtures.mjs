@@ -76,7 +76,7 @@ function jpegStructural() {
 
 function buildGpsJpeg() {
   const { dqt, sof0, dht } = jpegStructural();
-  const exif = segment(0xe1, [...ascii('Exif\0\0'), ...buildTiffWithGps()]);
+  const exif = segment(0xe1, [...ascii('Exif\u0000\u0000'), ...buildTiffWithGps()]);
   const xmp = segment(0xe1, [
     ...ascii('http://ns.adobe.com/xap/1.0/\0'),
     ...ascii('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:Description secret="xmp-prive"/></x:xmpmeta>'),
@@ -98,7 +98,7 @@ function buildGpsJpeg() {
 
 function buildProgressiveTrap() {
   const { dqt, sof0, dht } = jpegStructural();
-  const exif = segment(0xe1, [...ascii('Exif\0\0'), ...buildTiffWithGps()]);
+  const exif = segment(0xe1, [...ascii('Exif\u0000\u0000'), ...buildTiffWithGps()]);
   const sos1 = segment(0xda, [3, 1, 0x00, 2, 0x11, 3, 0x11, 0, 0, 0]);
   const entropy1 = [0x11, 0x22, 0xff, 0x00, 0x33];
   // Piège : DHT entre deux scans dont le PAYLOAD contient FF D9.
@@ -154,8 +154,70 @@ function buildMetaPng() {
   return Uint8Array.from([...sig, ...ihdr, ...text, ...itxt, ...exifChunk, ...time, ...idat, ...iend, ...trailing]);
 }
 
+/* ---------- JPEG progressif avec métadonnées CACHÉES ENTRE LES SCANS ----------
+ * La cachette que les nettoyeurs naïfs ratent (T.81 B.2.4) : COM + EXIF
+ * placés entre deux scans, plus un octet de bourrage 0xFF avant le 2e scan. */
+function buildInterscanLeak() {
+  const { dqt, sof0, dht } = jpegStructural();
+  const sos1 = segment(0xda, [3, 1, 0x00, 2, 0x11, 3, 0x11, 0, 0, 0]);
+  const entropy1 = [0x11, 0x22, 0xff, 0x00, 0x33];
+  const comLeak = segment(0xfe, ascii('SECRET-INTERSCAN'));
+  const exifLeak = segment(0xe1, [...ascii('Exif\u0000\u0000'), ...buildTiffWithGps()]);
+  const dhtInter = segment(0xc4, [0x10, ...Array(16).fill(0), 0x07]);
+  const fillByte = [0xff]; // bourrage légal avant marqueur (T.81 B.1.1.2)
+  const sos2 = segment(0xda, [1, 1, 0x00, 1, 63, 0]);
+  const entropy2 = [0x44, 0xff, 0xd1, 0x55, 0xff, 0x00, 0x66];
+  const eoi = [0xff, 0xd9];
+
+  return Uint8Array.from([
+    0xff, 0xd8, ...dqt, ...sof0, ...dht,
+    ...sos1, ...entropy1,
+    ...comLeak, ...exifLeak, ...dhtInter, ...fillByte,
+    ...sos2, ...entropy2, ...eoi,
+  ]);
+}
+
+/* ---------- JPEG avec fuites APP0 ----------
+ * JFIF avec miniature embarquée (à normaliser), JFXX (miniature, à supprimer),
+ * APP0 propriétaire constructeur (à supprimer). */
+function buildApp0Leaks() {
+  const { dqt, sof0, dht } = jpegStructural();
+  const jfifThumb = segment(0xe0, [
+    ...ascii('JFIF\u0000'), 1, 1, 0, ...u16be(72), ...u16be(72),
+    1, 1, /* Xthumbnail = Ythumbnail = 1 */
+    0xff, 0x00, 0x00, /* 1 pixel RGB de miniature */
+  ]);
+  const jfxx = segment(0xe0, [...ascii('JFXX\u0000'), 0x10, ...ascii('MINI-THUMB-DATA')]);
+  const proprietary = segment(0xe0, [...ascii('OCAD\u0000'), ...ascii('serial=XYZ123')]);
+  const sos = segment(0xda, [3, 1, 0x00, 2, 0x11, 3, 0x11, 0, 63, 0]);
+  const entropy = [0x12, 0x34, 0xff, 0x00, 0x56];
+  const eoi = [0xff, 0xd9];
+
+  return Uint8Array.from([
+    0xff, 0xd8, ...jfifThumb, ...jfxx, ...proprietary,
+    ...dqt, ...sof0, ...dht, ...sos, ...entropy, ...eoi,
+  ]);
+}
+
+/* ---------- PNG avec chunk privé d'éditeur + chunk critique inconnu ---------- */
+function buildPrivateChunksPng() {
+  const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  const ihdr = pngChunk('IHDR', [...u32be(1), ...u32be(1), 8, 6, 0, 0, 0]);
+  const raw = Buffer.from([0, 62, 207, 142, 255]);
+  const idat = pngChunk('IDAT', [...deflateSync(raw)]);
+  /* Ancillaire privé (1re lettre minuscule) : mine de métadonnées d'éditeur. */
+  const prvw = pngChunk('prVW', [...ascii('fireworks-source-data')]);
+  /* Critique inconnu (1re lettre majuscule) : conservé mais signalé. */
+  const krit = pngChunk('KrIt', [...ascii('critical-mystery')]);
+  const iend = pngChunk('IEND', []);
+  return Uint8Array.from([...sig, ...ihdr, ...prvw, ...krit, ...idat, ...iend]);
+}
+
 /* ---------- écriture ---------- */
 writeFileSync(join(OUT, 'gps-sample.jpg'), buildGpsJpeg());
 writeFileSync(join(OUT, 'progressive-trap.jpg'), buildProgressiveTrap());
 writeFileSync(join(OUT, 'meta-sample.png'), buildMetaPng());
+writeFileSync(join(OUT, 'interscan-leak.jpg'), buildInterscanLeak());
+writeFileSync(join(OUT, 'app0-leaks.jpg'), buildApp0Leaks());
+writeFileSync(join(OUT, 'private-chunks.png'), buildPrivateChunksPng());
 console.log('Fixtures écrites dans', OUT);

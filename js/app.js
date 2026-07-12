@@ -10,21 +10,25 @@
   'use strict';
 
   var MAX_FILES = 20;
+  var MAX_BYTES = 100 * 1024 * 1024; /* 100 Mo : garde-fou mémoire navigateur */
+  var NBSP = '\u00a0';
 
   var S = {
     dropHint: 'Déposez vos photos ici',
     dropSub: 'JPEG ou PNG — ou cliquez pour choisir',
     analyzing: 'Analyse en cours…',
-    revealTitleOne: 'Cette photo révèle :',
+    revealTitleOne: 'Cette photo révèle' + NBSP + ':',
     nothingFound: 'Aucune métadonnée sensible détectée. Cette photo semble déjà propre.',
     cleanAnyway: 'Nettoyer quand même',
     cleanBtn: 'Nettoyer et télécharger',
     cleanedTitle: 'Photo nettoyée — pixels intacts, aucune recompression.',
-    recheckOk: 'Re-contrôle automatique : plus aucune métadonnée détectée.',
+    recheckOk: 'Vérification automatique après nettoyage' + NBSP + ': plus aucune métadonnée détectée.',
+    recheckStruct: 'Vérification automatique' + NBSP + ': blocs de métadonnées supprimés.',
     unsupported: 'Format non pris en charge pour l’instant (JPEG et PNG seulement).',
     heicHint: 'Format HEIC/HEIF détecté (iPhone). Pas encore pris en charge — exportez la photo en JPEG et repassez-la ici.',
     corrupt: 'Fichier illisible ou structure inattendue — par prudence, rien n’a été modifié.',
     tooMany: 'Pour rester lisible, maximum ' + MAX_FILES + ' photos à la fois.',
+    tooBig: 'Fichier trop volumineux (limite' + NBSP + ': 100' + NBSP + 'Mo).',
     severity: { high: 'sensible', med: 'indiscret', low: 'technique' }
   };
 
@@ -99,6 +103,12 @@
     card.appendChild(body);
     results.prepend(card);
 
+    if (file.size > MAX_BYTES) {
+      body.textContent = S.tooBig;
+      card.classList.add('card-warn');
+      return Promise.resolve(card);
+    }
+
     return file.arrayBuffer().then(function (buf) {
       var bytes = new Uint8Array(buf);
       var type = detectType(bytes);
@@ -163,7 +173,7 @@
         } else if (cleanable) {
           body.appendChild(el('p', 'ok-note',
             'Pas de champ identifiant lisible, mais ' + analysis.droppedCount +
-            ' bloc(s) de métadonnées (' + PMC.formatBytes(analysis.droppedBytes) + ') sont présents.'));
+            ' bloc(s) de métadonnées (' + PMC.formatBytes(analysis.droppedBytes) + ') à supprimer.'));
         } else {
           body.appendChild(el('p', 'ok-note', S.nothingFound));
         }
@@ -177,20 +187,32 @@
             downloadBytes(cleaned.bytes, parts.stem + '-propre.' + parts.ext,
               type === 'png' ? 'image/png' : 'image/jpeg');
 
-            /* Re-contrôle : on ré-analyse le fichier nettoyé. */
+            /* Double re-contrôle NON circulaire : (1) notre analyseur
+             * structurel, (2) exifr — un lecteur indépendant — sur le
+             * fichier nettoyé. */
             var recheck = type === 'jpeg' ? PMC.analyzeJpeg(cleaned.bytes) : PMC.analyzePng(cleaned.bytes);
+            var structClean = recheck.ok && recheck.droppedCount === 0 && recheck.trailingBytes === 0;
             var summary = el('div', 'cleaned');
             summary.appendChild(el('h4', 'cleaned-title', S.cleanedTitle));
             var removed = analysis.droppedCount + (analysis.trailingBytes > 0 ? 1 : 0);
             summary.appendChild(el('p', 'cleaned-detail',
               removed + ' bloc(s) supprimé(s), ' + PMC.formatBytes(analysis.droppedBytes) +
-              ' en moins. Fichier : ' + PMC.formatBytes(bytes.length) + ' → ' +
+              ' en moins. Fichier' + NBSP + ': ' + PMC.formatBytes(bytes.length) + ' → ' +
               PMC.formatBytes(cleaned.bytes.length) + '.'));
-            if (recheck.ok && recheck.droppedCount === 0 && recheck.trailingBytes === 0) {
-              summary.appendChild(el('p', 'cleaned-ok', S.recheckOk));
-            }
             btn.replaceWith(summary);
             card.classList.add('card-clean');
+            if (structClean && window.exifr) {
+              exifr.parse(cleaned.bytes.buffer, { gps: true, xmp: true, iptc: true })
+                .catch(function () { return null; })
+                .then(function (residual) {
+                  var empty = !residual || Object.keys(residual).filter(function (key) {
+                    return key !== 'errors';
+                  }).length === 0;
+                  summary.appendChild(el('p', 'cleaned-ok', empty ? S.recheckOk : S.recheckStruct));
+                });
+            } else if (structClean) {
+              summary.appendChild(el('p', 'cleaned-ok', S.recheckStruct));
+            }
           });
           body.appendChild(btn);
         }

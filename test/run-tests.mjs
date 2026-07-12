@@ -54,7 +54,7 @@ const c1 = jpeg.cleanJpeg(gps);
 check('nettoyage ok', c1.ok);
 check('nettoyé commence par SOI', c1.bytes[0] === 0xff && c1.bytes[1] === 0xd8);
 check('nettoyé finit par EOI', c1.bytes[c1.bytes.length - 2] === 0xff && c1.bytes[c1.bytes.length - 1] === 0xd9);
-check('plus de signature EXIF', !containsAscii(c1.bytes, 'Exif\0\0'));
+check('plus de signature EXIF', !containsAscii(c1.bytes, 'Exif\u0000\u0000'));
 check('plus de XMP', !containsAscii(c1.bytes, 'ns.adobe.com/xap'));
 check('plus d’IPTC', !containsAscii(c1.bytes, 'Photoshop 3.0'));
 check('plus de commentaire', !containsAscii(c1.bytes, 'commentaire secret'));
@@ -80,7 +80,7 @@ check('EOI = vrai EOI (fin de fichier, pas le piège)', a2.eoiOffset === trap.le
 check('zéro trailing', a2.trailingBytes === 0);
 const c2 = jpeg.cleanJpeg(trap);
 check('nettoyage ok', c2.ok);
-check('plus d’EXIF', !containsAscii(c2.bytes, 'Exif\0\0'));
+check('plus d’EXIF', !containsAscii(c2.bytes, 'Exif\u0000\u0000'));
 check('le DHT-piège inter-scans est conservé (données image intactes)',
   c2.bytes.length === trap.length - a2.segments.find((s) => s.kind === 'exif').size);
 
@@ -118,6 +118,75 @@ const r3 = png.analyzePng(c3.bytes);
 check('re-analyse : zéro chunk à supprimer', r3.ok && r3.droppedCount === 0 && r3.trailingBytes === 0);
 
 check('refus fichier non-PNG', png.analyzePng(Uint8Array.from([1, 2, 3])).ok === false);
+
+/* ================= JPEG : fuite inter-scans (T.81 B.2.4) ================= */
+console.log('\n— JPEG interscan-leak.jpg (COM + EXIF cachés ENTRE les scans) —');
+const leak = fx('interscan-leak.jpg');
+const a4 = jpeg.analyzeJpeg(leak);
+check('analyse ok (avec octet de bourrage inter-scans)', a4.ok);
+check('COM inter-scan DÉTECTÉ', a4.ok && a4.segments.some((s) => s.kind === 'comment' && s.interScan));
+check('EXIF inter-scan DÉTECTÉ', a4.ok && a4.segments.some((s) => s.kind === 'exif' && s.interScan));
+const c4 = jpeg.cleanJpeg(leak);
+check('nettoyage ok', c4.ok);
+check('plus de COM inter-scan', !containsAscii(c4.bytes, 'SECRET-INTERSCAN'));
+check('plus d’EXIF inter-scan', !containsAscii(c4.bytes, 'Exif\u0000\u0000'));
+check('DHT inter-scan conservé (structure intacte)', c4.ok && jpeg.analyzeJpeg(c4.bytes).ok);
+const r4 = jpeg.analyzeJpeg(c4.bytes);
+check('re-analyse : zéro résidu', r4.ok && r4.droppedCount === 0 && r4.trailingBytes === 0);
+
+/* ================= JPEG : fuites APP0 ================= */
+console.log('\n— JPEG app0-leaks.jpg (JFIF+miniature, JFXX, APP0 propriétaire) —');
+const app0 = fx('app0-leaks.jpg');
+const a5 = jpeg.analyzeJpeg(app0);
+check('analyse ok', a5.ok);
+check('JFIF-avec-miniature détecté', a5.ok && a5.segments.some((s) => s.kind === 'jfif-miniature'));
+check('JFXX détecté (supprimable)', a5.ok && a5.segments.some((s) => s.kind === 'jfxx-miniature' && !s.keep));
+check('APP0 propriétaire détecté (supprimable)', a5.ok && a5.segments.some((s) => s.kind === 'app0-inconnu' && !s.keep));
+const c5 = jpeg.cleanJpeg(app0);
+check('nettoyage ok', c5.ok);
+check('plus de JFXX', !containsAscii(c5.bytes, 'MINI-THUMB-DATA'));
+check('plus d’APP0 propriétaire', !containsAscii(c5.bytes, 'serial=XYZ123'));
+check('JFIF conservé (normalisé)', containsAscii(c5.bytes, 'JFIF'));
+/* JFIF normalisé : champ longueur 16, miniature vidée (Xthumb=Ythumb=0) */
+const jfifPos = (() => {
+  for (let i = 0; i < c5.bytes.length - 1; i++) {
+    if (c5.bytes[i] === 0xff && c5.bytes[i + 1] === 0xe0) return i;
+  }
+  return -1;
+})();
+check('JFIF normalisé : longueur 16, zéro miniature',
+  jfifPos !== -1 &&
+  c5.bytes[jfifPos + 2] === 0x00 && c5.bytes[jfifPos + 3] === 0x10 &&
+  c5.bytes[jfifPos + 16] === 0 && c5.bytes[jfifPos + 17] === 0);
+const r5 = jpeg.analyzeJpeg(c5.bytes);
+check('re-analyse : zéro résidu (app0)', r5.ok && r5.droppedCount === 0 && r5.trailingBytes === 0);
+
+/* ================= JPEG : plafond anti-DoS ================= */
+console.log('\n— JPEG : plafond de segments (anti-DoS) —');
+const bomb = (() => {
+  const parts = [0xff, 0xd8];
+  for (let i = 0; i < 10001; i++) parts.push(0xff, 0xfe, 0x00, 0x03, 0x41);
+  parts.push(0xff, 0xd9);
+  return Uint8Array.from(parts);
+})();
+check('fichier à 10 001 segments refusé proprement',
+  jpeg.analyzeJpeg(bomb).ok === false && jpeg.analyzeJpeg(bomb).error === 'too-many-segments');
+
+/* ================= PNG : liste blanche + chunks privés ================= */
+console.log('\n— PNG private-chunks.png (prVW privé + KrIt critique inconnu) —');
+const priv = fx('private-chunks.png');
+const a6 = png.analyzePng(priv);
+check('analyse ok', a6.ok);
+check('prVW (ancillaire privé) supprimable', a6.ok && a6.chunks.some((c) => c.type === 'prVW' && !c.keep));
+check('KrIt (critique inconnu) conservé', a6.ok && a6.chunks.some((c) => c.type === 'KrIt' && c.keep));
+check('KrIt signalé dans unknownCritical', a6.ok && a6.unknownCritical.length === 1 && a6.unknownCritical[0] === 'KrIt');
+const c6 = png.cleanPng(priv);
+check('nettoyage ok', c6.ok);
+check('plus de données prVW', !containsAscii(c6.bytes, 'fireworks-source-data'));
+check('KrIt toujours là (pas de corruption)', containsAscii(c6.bytes, 'critical-mystery'));
+const critFindings = report.buildFindings({ exif: null, analysis: a6 });
+check('rapport : chunk critique inconnu signalé',
+  critFindings.some((f) => f.label === 'Bloc PNG critique non standard' && f.value === 'KrIt'));
 
 /* ================= exifr (vendored) lit notre TIFF forgé ================= */
 console.log('\n— exifr (vendoré) sur le TIFF forgé —');
