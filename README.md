@@ -1,6 +1,7 @@
-# Nettoyeur de métadonnées photo — 100 % local
+# Meta Shredder — nettoyeur de métadonnées photo, 100 % local
 
-> ⚠️ Nom définitif en cours de choix — nom de travail : `photo-metadata-cleaner`.
+> Membre de la **Shredder Suite** de NOLAM, avec *Meticulous Shredder*
+> (documents) et *Message Shredder* (partage éphémère).
 
 **Votre photo sait où vous habitez.** Position GPS, date et heure exactes,
 appareil utilisé, parfois son numéro de série : chaque photo embarque des
@@ -30,7 +31,7 @@ Formats : JPEG (y compris progressif) et PNG. HEIC/WebP : prévu.
 3. **Verrouillé par construction** : la politique de sécurité de la page
    (CSP `connect-src 'none'`) interdit toute connexion sortante — c'est le
    navigateur qui applique l'interdiction, pas une promesse.
-4. **Code libre** (GPL-3.0), lisible par quiconque. Aucun cookie, aucun compte,
+4. **Code libre** (AGPL-3.0), lisible par quiconque. Aucun cookie, aucun compte,
    aucune télémétrie.
 
 ## Utilisation
@@ -57,4 +58,4 @@ la suppression est entièrement maison.
 
 ## Licence
 
-GPL-3.0 — © NOLAM. La bibliothèque exifr (vendorée) est sous licence MIT.
+AGPL-3.0 — © NOLAM. La bibliothèque exifr (vendorée) est sous licence MIT.
