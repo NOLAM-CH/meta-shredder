@@ -1,0 +1,59 @@
+review_guidelines = """
+Meta Shredder is a 100% client-side, offline photo-metadata cleaner
+(vanilla JS, no build system, no server). It runs from index.html in
+the user's browser. AGPL-3.0. UI language is French.
+
+Key assumptions reviewers MUST account for:
+
+1. NO NETWORK BY DESIGN: The page's CSP enforces connect-src 'none'.
+   The app must NEVER make network requests. Do not flag missing
+   retry/error handling for network calls, and do not suggest loading
+   libraries from a CDN. DO flag as CRITICAL any change that adds an
+   outbound request of any kind (fetch, XHR, WebSocket, sendBeacon,
+   external <img>/<script>/<link>, form action) or that weakens the
+   CSP in index.html. The on-page network-request counter must keep
+   working: it is a trust feature.
+
+2. PRIVACY MODEL: Photos are processed in-memory in the browser and
+   belong to the user. There is no server, no auth, no accounts, no
+   rate limiting, no multi-user concern. Do not flag their absence.
+
+3. BYTE-SURGICAL CLEANING INVARIANT: Cleaning removes metadata
+   segments by copying byte ranges. Pixel data must NEVER be
+   re-encoded or recompressed (no canvas re-draw to produce the
+   output image). The ICC color profile must be preserved. DO flag
+   any code path where the cleaned output could be produced via
+   canvas/toBlob re-encoding, or where ICC segments are dropped.
+
+4. TRAILING DATA: Bytes after JPEG EOI / PNG IEND (motion-photo
+   video, secondary embedded images) are hidden data and must be
+   stripped by cleaning. DO flag regressions that keep trailing
+   bytes in the cleaned output.
+
+5. VERIFICATION PASS: The cleaned file is re-analyzed to prove
+   nothing remains. DO flag changes that skip this re-analysis or
+   run it on the original buffer instead of the cleaned one.
+
+6. BINARY PARSING ROBUSTNESS: Input files are untrusted. Manual
+   JPEG/PNG/TIFF parsing is intentional (it is the core product) —
+   do not suggest replacing it with a library. DO flag out-of-bounds
+   reads, missing validation of segment length fields, endianness
+   mistakes in EXIF/TIFF parsing, and infinite-loop risks on
+   malformed or truncated files.
+
+7. VANILLA JS BY DESIGN: No frameworks, no bundler, no npm runtime
+   dependencies. Do not suggest React/Vue/TypeScript/build tooling.
+   vendor/ contains vendored third-party code: do not review its
+   style; only flag if it is modified or gains network calls.
+
+8. TESTS: Core logic is covered by `node test/run-tests.mjs` with
+   fixtures from `node test/make-fixtures.mjs`. DO flag core-logic
+   changes that have no matching test update.
+
+9. FRENCH UI: User-facing strings are French. Do not flag language,
+   accents, or missing i18n as issues.
+
+Do NOT flag issues that only apply to server-side, multi-tenant, or
+internet-facing services. Focus on correctness of the binary
+processing, privacy regressions (network/CSP), and real bugs.
+"""
