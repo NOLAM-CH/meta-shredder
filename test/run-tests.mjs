@@ -172,6 +172,21 @@ const bomb = (() => {
 check('fichier à 10 001 segments refusé proprement',
   jpeg.analyzeJpeg(bomb).ok === false && jpeg.analyzeJpeg(bomb).error === 'too-many-segments');
 
+/* ================= PNG : plafond anti-DoS ================= */
+console.log('\n— PNG : plafond de chunks (anti-DoS) —');
+const pngBomb = (() => {
+  const parts = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  for (let i = 0; i < 10002; i++) {
+    parts.push(0x00, 0x00, 0x00, 0x00);
+    parts.push(0x74, 0x45, 0x58, 0x74);
+    parts.push(0x00, 0x00, 0x00, 0x00);
+  }
+  return Uint8Array.from(parts);
+})();
+const rBomb = png.analyzePng(pngBomb);
+check('fichier à 10 002 chunks refusé proprement',
+  rBomb.ok === false && rBomb.error === 'too-many-chunks');
+
 /* ================= PNG : liste blanche + chunks privés ================= */
 console.log('\n— PNG private-chunks.png (prVW privé + KrIt critique inconnu) —');
 const priv = fx('private-chunks.png');
